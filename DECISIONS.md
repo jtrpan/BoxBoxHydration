@@ -108,6 +108,59 @@ Format: decision, the alternatives, and why. Newest at the bottom of each sectio
 - `simctl` can't add widgets to a Home Screen or watch face. `-gallery` renders the actual widget views
   (same structs the extension uses) at their real sizes.
 
+### D15. Pace curve: linear taper, end rate = 40 % of start rate
+- `F(x) = (x − 0.3x²)/0.7` over the window. Sectors carry ≈ 43 / 33 / 24 % of the distance, so mornings are
+  front-loaded and the last hour before bed is light. Pure, invertible (closed form), so "when will the curve
+  reach X" is exact, which the planner uses for "stay quiet while ahead".
+- **Alternatives:** flat (doesn't protect sleep), logistic (no closed-form inverse, harder to reason about).
+
+### D16. Reminder cadence rules
+- Interval slides from `maxInterval` (on pace) to `minInterval` (≥ 15 % of target behind). No calls while
+  ≥ 5 % ahead. First call ("lights out") at window start + 30 min. No calls in the last 20 min of the window.
+- **Safety Car** (≥ 25 % behind) calls come at the *minimum* interval, not every 20 min. The *copy* tells you
+  to sip every 20 minutes, but three buzzes an hour would be nagging. Catch-up is planned at ≤ 750 ml/h
+  (hard rail 1 L/h); anything that doesn't fit before bed is explicitly let go ("projected finish 2.9 L").
+
+### D17. Race result = how closely you tracked the curve, not just the total
+- Tracking error = mean over 10-minute samples of (deficit / target) + ½ × (surplus beyond 15 % / target).
+  Positions come from error thresholds, tuned so the brief's example (1.3 L spread + 2 L at 21:00) lands
+  exactly **P8** (unit-tested), perfect tracking P1, and everything-at-21:00 outside the points.
+- **Classification:** under 90 % of race distance is a DNF (the real-world rule). Chequered flag = 100 %.
+- **Points:** 25-18-15-12-10-8-6-4-2-1, +1 per purple sector, +2 for completing a wet race.
+- **Seasons:** calendar months. Easier to reason about than 4-week blocks, and "December 2026" reads well.
+  Ghost cars = previous seasons' cumulative points by round (day of month).
+- **Streak freeze ("tyre allocation"):** one per ISO week, applied automatically to a missed day. A freeze
+  only counts if it bridges two flags; it can't pad the start of a streak.
+- **Pit stops:** response time → stop time via a piecewise table (≤ ~25 s → sub-2.0 s "legendary",
+  2 min → 2.4 s, 15 min → 6.0 s, later → no stop). Only the first lap after a call counts.
+- **Unlocks:** thresholds on career points (no currency, nothing to buy or lose), spread over ~2–3 months.
+
+### D18. Heat bump: manual forecast input, not WeatherKit
+- WeatherKit needs a paid account, the WeatherKit App ID service, network calls and location permission.
+  The brief allows skipping it and asks for no network calls otherwise. The engine supports heat
+  (+250/+500/+750 ml at 25/30/35 °C); you type today's high in Setup. Wiring WeatherKit later is one call
+  that writes `ledger.heat[day]`.
+
+### D19. Training comes from Health per day, not from an onboarding question
+- The engine needs today's actual workouts (duration, sport, energy), which Health provides automatically.
+  A "sessions per week" answer wouldn't change any day's target. Onboarding explains the add-on instead.
+- **Not done:** deriving the active window from Sleep Focus/sleep schedule. The schedule isn't exposed to
+  third-party apps, and inferring it from sleep samples is guesswork. The window is set in onboarding/Setup.
+
+### D20. Signing flavors (`SIGNING_FLAVOR` in project.yml): Paid / Free / Minimal
+- Entitlements live in `Config/*.entitlements`, and one build setting picks the set. Default **Free**: this Mac's
+  Xcode only has a Personal Team. Paid adds HealthKit background delivery and Time Sensitive notifications.
+  Minimal requests nothing; the app falls back to its private container (widgets/watch then show no data)
+  and HealthKit is simply unavailable. Everything degrades gracefully, so no flavor crashes.
+
+### D21. The generated `.xcodeproj` isn't committed
+- `project.yml` is the source of truth. Run `xcodegen` after pulling. This avoids merge noise and drift.
+
+### D22. Custom long-look + haptics instead of a custom notification sound on the watch
+- watchOS can't play custom notification sounds or haptics for mirrored iPhone notifications. The
+  "box, box" pattern plays when the custom long-look appears, or when a call lands while the app is open.
+  The initial wrist tap is the system's. The iPhone uses a custom radio-chirp sound (`radio.caf`).
+
 ## Blocked / needs James
 
 ### B1. F-Secure blocks file writes from freshly built simulator apps (worked around)
@@ -121,3 +174,14 @@ Format: decision, the alternatives, and why. Newest at the bottom of each sectio
   antivirus settings.
 - **What you need to do:** for normal Simulator use from Xcode, add an F-Secure exclusion/trust for
   `~/Library/Developer/CoreSimulator` (or for Xcode-built apps). On-device builds aren't affected.
+
+### B2. Capability availability on a free Personal Team is unverified
+- Apple's capability table (developer.apple.com/help/account/reference/supported-capabilities-ios) didn't
+  render its checkmarks to my fetcher, and I won't guess. The Free flavor requests App Groups + HealthKit.
+  If Xcode refuses either for your Personal Team, switch to `Minimal`, or drop just that key from
+  `Config/App-Free.entitlements`.
+
+### B3. Not verifiable without hardware / your account
+- Actual delivery of pit calls to the watch, Double Tap, Digital Crown detent haptics, HealthKit background
+  delivery after a real swim, and Live Activity on a real Lock Screen all need devices. The logic is unit-tested
+  and the pipeline is exercised in the simulator (`-selftest`, see MORNING_REPORT), but the first real day is the true test.

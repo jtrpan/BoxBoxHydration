@@ -1,5 +1,8 @@
 # BOX BOX — Milestone plan
 
+**Status (2026-12-04, 06:00): all milestones done, including the stretch goals; heat bump uses manual input
+instead of WeatherKit. See MORNING_REPORT.md.**
+
 Toolchain found (2026-12-04): Xcode 27.2 (27B52), Swift 6.4.2, iOS 27.2 + watchOS 27.2 SDKs,
 iOS 27.2 simulator runtime, watchOS 27.2 simulator runtime (downloaded at start), XcodeGen 2.49.
 Minimums: **iOS 26 / watchOS 26** (raised from 18/11; see DECISIONS.md D1).
@@ -14,7 +17,10 @@ then a git commit.
 BoxBox/
   project.yml            XcodeGen spec. Team + bundle prefix + App Group: top of file, one spot.
   BoxBoxKit/             Swift package, pure domain + persistence. All unit tests live here.
-  Shared/                SwiftUI/system edge code compiled into several targets (theme, gauge, intents, sync, model)
+  Shared/                Edge code compiled into several targets: Core (pipeline, notifications), UI (theme,
+                         gauges), Model, Sync (WatchConnectivity), Phone (intents, widget + Live Activity
+                         views), Wrist (complication views)
+  Config/                Entitlements per signing flavor (Paid / Free / Minimal)
   App/                   iPhone app
   Widgets/               iPhone widget extension (Home, Lock, StandBy, Control, Live Activity)
   Watch/                 watchOS app (single-target, standalone-capable)
