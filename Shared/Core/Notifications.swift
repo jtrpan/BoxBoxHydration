@@ -35,7 +35,7 @@ enum Notifications {
     /// ("pit-<day>-<n>"), so re-adding replaces in place and overlapping calls can't duplicate.
     static func schedule(_ ledger: Ledger) {
         let center = UNUserNotificationCenter.current()
-        let now = Date.now
+        let now = Clock.now
         let wanted = ledger.settings.remindersOn ? ledger.plannedCalls.filter { $0.date > now } : []
         let wantedIDs = Set(wanted.map(\.id))
         center.getPendingNotificationRequests { pending in
@@ -65,14 +65,23 @@ enum Notifications {
         return UNNotificationRequest(identifier: call.id, content: content, trigger: trigger)
     }
 
+    /// Fires a sample pit call in 5 seconds (lock the phone to see it on the watch).
+    static func sendTest(_ ledger: Ledger) {
+        let snap = Race.snapshot(ledger, now: Clock.now)
+        let call = PlannedCall(id: "test-\(Int(Clock.now.timeIntervalSince1970))", date: Clock.now.addingTimeInterval(5), cue: .behind,
+                               deltaMl: min(snap.deltaMl, -320), tyre: .soft, ml: ledger.settings.tyres.soft,
+                               sector: snap.currentSector ?? 1, day: snap.day, index: Int.random(in: 0..<50))
+        UNUserNotificationCenter.current().add(request(for: call, ledger: ledger, now: Clock.now))
+    }
+
     /// One-off "wet race" call shortly after a workout.
     static func scheduleWetRace(addedMl: Int, ledger: Ledger, after delay: TimeInterval = 10 * 60) {
         let s = ledger.settings
-        let snap = Race.snapshot(ledger, now: .now)
-        let call = PlannedCall(id: "wet-\(snap.day)-\(addedMl)", date: .now.addingTimeInterval(delay), cue: .wetRace,
+        let snap = Race.snapshot(ledger, now: Clock.now)
+        let call = PlannedCall(id: "wet-\(snap.day)-\(addedMl)", date: Clock.now.addingTimeInterval(delay), cue: .wetRace,
                                deltaMl: snap.deltaMl, tyre: .medium, ml: s.tyres.medium, sector: snap.currentSector ?? 0,
-                               day: snap.day, index: Int(Date.now.timeIntervalSince1970) % 1000)
-        let req = request(for: call, ledger: ledger, now: .now)
+                               day: snap.day, index: Int(Clock.now.timeIntervalSince1970) % 1000)
+        let req = request(for: call, ledger: ledger, now: Clock.now)
         let content = req.content.mutableCopy() as! UNMutableNotificationContent
         content.body = RaceEngineer.line(.wetRace, pack: s.voice, seed: call.index, vars: [
             "added": Format.volume(addedMl, s.units), "tyre": call.tyre.name,
@@ -92,11 +101,11 @@ enum Notifications {
         case .soft, .medium:
             let tyre: Tyre = action == Action.soft.rawValue ? .soft : .medium
             // Deterministic id: if both the phone and the watch see this tap, it lands once.
-            PitWall.log(ml: tyres[tyre], tyre: tyre, source: source, at: .now,
+            PitWall.log(ml: tyres[tyre], tyre: tyre, source: source, at: Clock.now,
                         id: PitWall.deterministicID("\(requestID)|\(action)"))
             return true
         case .snooze:
-            PitWall.mutate { $0.snoozeUntil = .now.addingTimeInterval(TimeInterval(snoozeMinutes * 60)) }
+            PitWall.mutate { $0.snoozeUntil = Clock.now.addingTimeInterval(TimeInterval(snoozeMinutes * 60)) }
             return false
         case nil:
             return false

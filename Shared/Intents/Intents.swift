@@ -25,7 +25,7 @@ enum TyreChoice: String, AppEnum {
 }
 
 private func confirmation(_ ledger: Ledger, ml: Int) -> IntentDialog {
-    let snap = Race.snapshot(ledger, now: .now)
+    let snap = Race.snapshot(ledger, now: Clock.now)
     let u = ledger.settings.units
     if snap.chequered { return IntentDialog(stringLiteral: "Copy, \(Format.volume(ml, u)). Chequered flag! Race distance done.") }
     return IntentDialog(stringLiteral: "Copy, \(Format.volume(ml, u)). Delta now \(Format.delta(snap.deltaMl, u)).")
@@ -80,7 +80,7 @@ struct LogAmountIntent: AppIntent, LiveActivityIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog {
         let s = PitWall.store.read().settings
         let (_, ledger) = PitWall.log(ml: ml, tyre: s.tyres.compound(for: ml), source: .shortcut)
-        return .result(value: Race.snapshot(ledger, now: .now).intakeMl, dialog: confirmation(ledger, ml: ml))
+        return .result(value: Race.snapshot(ledger, now: Clock.now).intakeMl, dialog: confirmation(ledger, ml: ml))
     }
 }
 
@@ -91,7 +91,7 @@ struct DeltaIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog {
         let ledger = PitWall.store.read()
-        let snap = Race.snapshot(ledger, now: .now)
+        let snap = Race.snapshot(ledger, now: Clock.now)
         let u = ledger.settings.units
         let d = snap.deltaMl
         let status: String

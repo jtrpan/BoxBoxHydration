@@ -41,6 +41,7 @@ targets:
       - Shared/UI
       - Shared/Intents
       - Shared/Model
+      - Shared/Sync
       - path: Resources/radio.caf
         buildPhase: resources
     dependencies:
@@ -120,6 +121,7 @@ targets:
       - Shared/Core
       - Shared/UI
       - Shared/Model
+      - Shared/Sync
     dependencies:
       - package: BoxBoxKit
       - target: BoxBoxWatchWidgets

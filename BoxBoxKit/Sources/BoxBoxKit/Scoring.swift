@@ -39,6 +39,12 @@ public enum Scoring {
         return min(20, 11 + Int((error - thresholds.last!) / 0.06))
     }
 
+    /// Provisional position mid-race: how well you've tracked the curve so far (ignores classification).
+    public static func livePosition(_ snap: RaceSnapshot) -> Int? {
+        guard snap.now > snap.curve.start else { return nil }
+        return position(error: trackingError(snap.laps, curve: snap.curve, until: snap.now).error)
+    }
+
     public static func points(position: Int?) -> Int {
         guard let p = position, p >= 1, p <= pointsTable.count else { return 0 }
         return pointsTable[p - 1]
@@ -47,14 +53,15 @@ public enum Scoring {
     /// How far, on average, the day strayed from the pace curve, as a fraction of target.
     /// Being behind costs fully; being more than 15 % ahead costs half (front-loading 2 L at 7 am isn't the goal either).
     /// Also reports whether the Safety Car was ever out.
-    public static func trackingError(_ drinks: [Drink], curve: PaceCurve) -> (error: Double, safetyCar: Bool) {
+    public static func trackingError(_ drinks: [Drink], curve: PaceCurve, until: Date? = nil) -> (error: Double, safetyCar: Bool) {
+        let stop = min(until ?? curve.end, curve.end)
         let T = max(curve.targetMl, 1)
         let sorted = drinks.sorted { $0.date < $1.date }
         var t = curve.start
         var total = 0.0, n = 0
         var safetyCar = false
         var idx = 0, intake = 0.0
-        while t <= curve.end {
+        while t <= stop {
             while idx < sorted.count, sorted[idx].date <= t { intake += Double(sorted[idx].ml); idx += 1 }
             let delta = intake - curve.expected(at: t)
             total += max(0, -delta) / T + 0.5 * max(0, delta - 0.15 * T) / T

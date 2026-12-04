@@ -211,12 +211,9 @@ public final class LedgerStore: Sendable {
 
     static func save(_ ledger: Ledger, to u: URL) {
         guard let data = try? JSONEncoder().encode(ledger) else { return }
-        #if os(iOS) || os(watchOS)
-        // Readable after first unlock so notification actions on a locked phone can still log.
-        try? data.write(to: u, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        #else
+        // Default protection for app-group files is "complete until first user authentication", which
+        // is what we need: notification actions on a locked (but since-unlocked) phone can still log.
         try? data.write(to: u, options: .atomic)
-        #endif
     }
 }
 

@@ -27,7 +27,7 @@ final class RaceModel {
     init() {
         let l = PitWall.store.read()
         ledger = l
-        snapshot = Race.snapshot(l, now: .now)
+        snapshot = Race.snapshot(l, now: Clock.now)
         recompute(full: true)
         observer = LedgerObserver { [weak self] in
             MainActor.assumeIsolated { self?.reload() }
@@ -42,7 +42,7 @@ final class RaceModel {
     var careerPoints: Int { results.reduce(0) { $0 + $1.points } }
     var breakdown: TargetBreakdown { ledger.breakdown(for: snapshot.day, tz: .current) }
     var today: RaceResult {
-        Scoring.result(day: snapshot.day, plan: ledger.plan(for: snapshot.day, tz: .current, now: .now),
+        Scoring.result(day: snapshot.day, plan: ledger.plan(for: snapshot.day, tz: .current, now: Clock.now),
                        drinks: snapshot.laps, clock: ledger.settings.clock)
     }
     var seasons: [Season] { Seasons.group(results + [today]) }
@@ -60,12 +60,12 @@ final class RaceModel {
 
     /// Clock tick: the pace curve moves even when nothing is logged.
     func tick() {
-        snapshot = Race.snapshot(ledger, now: .now)
+        snapshot = Race.snapshot(ledger, now: Clock.now)
         if snapshot.day != lastResultsDay { recompute(full: true) }
     }
 
     private func recompute(full: Bool) {
-        snapshot = Race.snapshot(ledger, now: .now)
+        snapshot = Race.snapshot(ledger, now: Clock.now)
         guard full else { return }
         results = Scoring.results(ledger, today: snapshot.day, tz: .current)
         lastResultsDay = snapshot.day
@@ -93,22 +93,22 @@ final class RaceModel {
 
     func undo() {
         guard let d = toast?.drink else { return }
-        apply(PitWall.mutate { $0.delete(d.id, now: .now) })
+        apply(PitWall.mutate { $0.delete(d.id, now: Clock.now) })
         toast = Toast(drink: nil, message: "Lap deleted. As you were.", pitStop: nil)
     }
 
     func delete(_ id: UUID) {
-        apply(PitWall.mutate { $0.delete(id, now: .now) })
+        apply(PitWall.mutate { $0.delete(id, now: Clock.now) })
     }
 
     func edit(_ id: UUID, ml: Int, date: Date) {
-        apply(PitWall.mutate { $0.edit(id, ml: ml, date: date, now: .now) })
+        apply(PitWall.mutate { $0.edit(id, ml: ml, date: date, now: Clock.now) })
     }
 
     func updateSettings(_ body: (inout Settings) -> Void) {
         apply(PitWall.mutate(.settings) {
             body(&$0.settings)
-            $0.settings.modified = .now
+            $0.settings.modified = Clock.now
         })
     }
 
@@ -118,7 +118,7 @@ final class RaceModel {
 
     private func radioLine(for d: Drink) -> String {
         let s = snapshot
-        let seed = Int(Date.now.timeIntervalSince1970) % 997
+        let seed = Int(Clock.now.timeIntervalSince1970) % 997
         var vars = ["ml": Format.volume(d.ml, units), "tyre": d.tyre.name, "tyreLower": d.tyre.name.lowercased(),
                     "deltaSigned": Format.delta(s.deltaMl, units), "target": Format.volume(s.targetMl, units)]
         if let p = d.pitStop {

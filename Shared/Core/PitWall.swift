@@ -25,7 +25,7 @@ enum PitWall {
     nonisolated(unsafe) static var afterChange: ((Ledger, Change) -> Void)?
 
     @discardableResult
-    static func log(ml: Int, tyre: Tyre, source: Source, at date: Date = .now, id: UUID = UUID()) -> (drink: Drink, ledger: Ledger) {
+    static func log(ml: Int, tyre: Tyre, source: Source, at date: Date = Clock.now, id: UUID = UUID()) -> (drink: Drink, ledger: Ledger) {
         let tz = TimeZone.current
         let (drink, ledger) = store.update { l -> (Drink, Ledger) in
             let d = l.log(ml: ml, tyre: tyre, source: source, at: date, tz: tz, id: id)
@@ -51,7 +51,7 @@ enum PitWall {
 
     /// Today's regulations + (on iPhone, the scheduler) a fresh pit-call plan.
     static func refresh(_ l: inout Ledger, tz: TimeZone) {
-        let now = Date.now
+        let now = Clock.now
         l.refreshPlan(now: now, tz: tz)
         #if os(iOS)
         l.applyPlan(ReminderPlanner.plan(ledger: l, now: now, tz: tz), now: now)
