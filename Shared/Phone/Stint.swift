@@ -15,15 +15,16 @@ struct StintAttributes: ActivityAttributes {
         var safetyCar: Bool
         var flags: [Flag?]
         var imperial: Bool
+        var softMl: Int = 250
     }
 
     var liveryID: String
 
-    static func state(_ s: RaceSnapshot, imperial: Bool) -> ContentState {
+    static func state(_ s: RaceSnapshot, imperial: Bool, softMl: Int = 250) -> ContentState {
         // Timers count against the real clock, so undo the DEBUG screenshot clock offset (0 in release).
         ContentState(intakeMl: s.intakeMl, targetMl: s.targetMl, deltaMl: s.deltaMl,
                      nextCall: s.nextCall?.date.addingTimeInterval(-Clock.offset),
-                     lastLap: s.lastLap?.date.addingTimeInterval(-Clock.offset), safetyCar: s.safetyCar, flags: s.sectors.map(\.flag), imperial: imperial)
+                     lastLap: s.lastLap?.date.addingTimeInterval(-Clock.offset), safetyCar: s.safetyCar, flags: s.sectors.map(\.flag), imperial: imperial, softMl: softMl)
     }
 }
 
@@ -65,8 +66,8 @@ struct StintLockView: View {
                 Text(Format.delta(state.deltaMl, units))
                     .font(.race(.title3, .heavy)).monospacedDigit()
                     .foregroundStyle(Palette.delta(state.deltaMl, target: state.targetMl))
-                Button(intent: QuickLogIntent(ml: 250, origin: .widget)) {
-                    Label("+250", systemImage: "drop.fill").font(.race(.footnote, .heavy))
+                Button(intent: QuickLogIntent(ml: state.softMl, origin: .widget)) {
+                    Label("+\(Format.volume(state.softMl, units))", systemImage: "drop.fill").font(.race(.footnote, .heavy))
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(livery.primary)

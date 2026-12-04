@@ -36,7 +36,7 @@ app, widgets and watch run in the simulator. Nothing has run on a real device ye
 days, travel time zones, target maths (84 kg → 2.8 L, 2 km swim → 450 ml), pace curve, reminder cadence and
 the ≤ 48 cap, scoring (the 21:00 chug finishes **P8**), streak freezes, trophies, merge/dedupe, and 40
 concurrent writers losing nothing. A runtime self-test (`-selftest`) in the simulator confirmed the same
-notification action delivered on both phone and watch logs once, 36 pit calls get scheduled, and snooze works.
+notification action delivered on both phone and watch logs once (and a later call that reuses the same ID still logs), 36 pit calls get scheduled, and snooze works.
 Phone → watch sync works between paired simulators.
 
 ### Needs you

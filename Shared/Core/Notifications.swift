@@ -60,7 +60,8 @@ enum Notifications {
         content.sound = UNNotificationSound(named: UNNotificationSoundName("radio.caf"))
         content.interruptionLevel = s.timeSensitive ? .timeSensitive : .active
         content.relevanceScore = call.cue == .safetyCar ? 0.9 : 0.6
-        content.userInfo = ["day": call.day.description, "cue": call.cue.rawValue]
+        // "fire" makes each call unique: ids repeat across replans ("pit-<day>-0" is usually the next call).
+        content.userInfo = ["day": call.day.description, "cue": call.cue.rawValue, "fire": Int(call.date.timeIntervalSince1970)]
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, call.date.timeIntervalSince(now)), repeats: false)
         return UNNotificationRequest(identifier: call.id, content: content, trigger: trigger)
     }
@@ -92,9 +93,15 @@ enum Notifications {
 
     #endif
 
-    /// Handle a tapped action (iPhone or watch). Returns true if it logged something.
+    /// Identity of one delivered pit call, the same on the phone and the watch.
+    static func key(_ n: UNNotification) -> String {
+        let fire = n.request.content.userInfo["fire"] as? Int ?? Int(n.date.timeIntervalSince1970 / 60)
+        return "\(n.request.identifier)|\(fire)"
+    }
+
+    /// Handle a tapped action (iPhone or watch). `callKey` comes from `key(_:)`. Returns true if it logged something.
     @discardableResult
-    static func handle(action: String, requestID: String, deliveredAt: Date, source: Source) -> Bool {
+    static func handle(action: String, callKey: String, source: Source) -> Bool {
         let ledger = PitWall.store.read()
         let tyres = ledger.settings.tyres
         switch Action(rawValue: action) {
@@ -102,7 +109,7 @@ enum Notifications {
             let tyre: Tyre = action == Action.soft.rawValue ? .soft : .medium
             // Deterministic id: if both the phone and the watch see this tap, it lands once.
             PitWall.log(ml: tyres[tyre], tyre: tyre, source: source, at: Clock.now,
-                        id: PitWall.deterministicID("\(requestID)|\(action)"))
+                        id: PitWall.deterministicID("\(callKey)|\(action)"))
             return true
         case .snooze:
             PitWall.mutate { $0.snoozeUntil = Clock.now.addingTimeInterval(TimeInterval(snoozeMinutes * 60)) }

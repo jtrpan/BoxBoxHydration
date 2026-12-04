@@ -92,8 +92,8 @@ struct StintLiveActivity: Widget {
                     HStack {
                         StintCountdown(state: st, livery: livery)
                         Spacer()
-                        Button(intent: QuickLogIntent(ml: 250, origin: .widget)) {
-                            Label("+250", systemImage: "drop.fill").font(.race(.subheadline, .heavy))
+                        Button(intent: QuickLogIntent(ml: st.softMl, origin: .widget)) {
+                            Label("+\(Format.volume(st.softMl, units))", systemImage: "drop.fill").font(.race(.subheadline, .heavy))
                         }
                         .tint(livery.primary)
                     }

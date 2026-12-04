@@ -49,12 +49,14 @@ enum Demo {
         let before = PitWall.store.read().liveDrinks.count
         PitWall.log(ml: 250, tyre: .soft, source: .phone)
         // The same "+250 ml" action arriving on both devices must land once.
-        Notifications.handle(action: Notifications.Action.soft.rawValue, requestID: "pit-selftest", deliveredAt: Clock.now, source: .notification)
-        Notifications.handle(action: Notifications.Action.soft.rawValue, requestID: "pit-selftest", deliveredAt: Clock.now, source: .watch)
-        Notifications.handle(action: Notifications.Action.snooze.rawValue, requestID: "pit-selftest", deliveredAt: Clock.now, source: .notification)
+        Notifications.handle(action: Notifications.Action.soft.rawValue, callKey: "pit-selftest|0", source: .notification)
+        Notifications.handle(action: Notifications.Action.soft.rawValue, callKey: "pit-selftest|0", source: .watch)
+        // A later call that reuses the same request id ("pit-<day>-0" after a replan) must still log.
+        Notifications.handle(action: Notifications.Action.soft.rawValue, callKey: "pit-selftest|1", source: .notification)
+        Notifications.handle(action: Notifications.Action.snooze.rawValue, callKey: "pit-selftest|1", source: .notification)
         try? await Task.sleep(for: .seconds(2))
         let after = PitWall.store.read()
-        r["lapsAdded"] = after.liveDrinks.count - before
+        r["lapsAdded"] = after.liveDrinks.count - before // expect 3
         r["snoozeUntil"] = after.snoozeUntil.map { $0.hhmm } ?? "nil"
         r["plannedCalls"] = after.plannedCalls.count
         r["plannedToday"] = after.plannedCalls.filter { $0.day == Race.snapshot(after, now: Clock.now).day }.map { "\($0.date.hhmm) \($0.cue.rawValue)" }

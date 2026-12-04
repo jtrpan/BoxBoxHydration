@@ -47,8 +47,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     /// Notification action tapped (possibly while the app was not running; the app is launched in the background).
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        Notifications.handle(action: response.actionIdentifier, requestID: response.notification.request.identifier,
-                             deliveredAt: response.notification.date, source: .notification)
+        Notifications.handle(action: response.actionIdentifier, callKey: Notifications.key(response.notification), source: .notification)
     }
 
     /// Pit call while the app is open: show it as a banner with the radio chirp anyway.
@@ -80,7 +79,9 @@ final class AppServices {
     }
 
     func handle(_ ledger: Ledger, _ change: PitWall.Change) {
-        if case .synced = change {} else { sync.push(ledger) }
+        // Also after .synced: a watch lap makes the phone replan, and the watch needs that new plan.
+        // No ping-pong: the watch doesn't push on .synced, and an unchanged merge is dropped.
+        sync.push(ledger)
         if case .settings = change { Notifications.registerCategories(ledger.settings.tyres, units: ledger.settings.units) }
         Task { await health.reconcile() }
         LiveStint.update(ledger)

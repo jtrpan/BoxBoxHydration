@@ -60,8 +60,7 @@ final class WatchDelegate: NSObject, WKApplicationDelegate, UNUserNotificationCe
     /// "+250 ml" tapped on the wrist. Logged here (works offline) and synced. The lap's id is derived
     /// from the notification, so if the phone also processes this tap the merge keeps one lap.
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        Notifications.handle(action: response.actionIdentifier, requestID: response.notification.request.identifier,
-                             deliveredAt: response.notification.date, source: .watch)
+        Notifications.handle(action: response.actionIdentifier, callKey: Notifications.key(response.notification), source: .watch)
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {

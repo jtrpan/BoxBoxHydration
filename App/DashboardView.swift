@@ -7,6 +7,7 @@ struct DashboardView: View {
     @Environment(RaceModel.self) private var model
     @Environment(\.livery) private var livery
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showCustom = false
     @State private var showDerivation = false
     @State private var notificationStatus: UNAuthorizationStatus = .authorized
@@ -36,7 +37,7 @@ struct DashboardView: View {
         .sheet(isPresented: $showDerivation) { DerivationSheet() }
         .sensoryFeedback(.impact(weight: .heavy, intensity: 0.9), trigger: model.ledger.liveDrinks.count)
         .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { _ in model.tick() }
-        .task { await refreshNotificationStatus() }
+        .task(id: scenePhase) { await refreshNotificationStatus() }
         .onAppear { debrief() }
     }
 
