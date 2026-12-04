@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 import BoxBoxKit
 
 /// Debug-only launch arguments for screenshots and manual testing:
@@ -31,10 +32,40 @@ enum Demo {
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-demo") { DemoData.seed() }
         if args.contains("-onboarding") { PitWall.store.update { $0.settings.onboarded = false } }
+        if args.contains("-selftest") { Task { await selfTest() } }
         if let i = args.firstIndex(of: "-livery"), i + 1 < args.count {
             let id = args[i + 1]
             PitWall.store.update { $0.settings.livery = id; $0.settings.modified = Clock.now }
         }
+    }
+
+    /// Runtime check of the real pipeline (simctl can't grant notification permission, so this uses
+    /// provisional authorization). Writes selftest.json next to the ledger.
+    @MainActor
+    static func selfTest() async {
+        var r: [String: Any] = [:]
+        let center = UNUserNotificationCenter.current()
+        r["authorized"] = (try? await center.requestAuthorization(options: [.provisional, .alert, .sound])) ?? false
+        let before = PitWall.store.read().liveDrinks.count
+        PitWall.log(ml: 250, tyre: .soft, source: .phone)
+        // The same "+250 ml" action arriving on both devices must land once.
+        Notifications.handle(action: Notifications.Action.soft.rawValue, requestID: "pit-selftest", deliveredAt: Clock.now, source: .notification)
+        Notifications.handle(action: Notifications.Action.soft.rawValue, requestID: "pit-selftest", deliveredAt: Clock.now, source: .watch)
+        Notifications.handle(action: Notifications.Action.snooze.rawValue, requestID: "pit-selftest", deliveredAt: Clock.now, source: .notification)
+        try? await Task.sleep(for: .seconds(2))
+        let after = PitWall.store.read()
+        r["lapsAdded"] = after.liveDrinks.count - before
+        r["snoozeUntil"] = after.snoozeUntil.map { $0.hhmm } ?? "nil"
+        r["plannedCalls"] = after.plannedCalls.count
+        r["plannedToday"] = after.plannedCalls.filter { $0.day == Race.snapshot(after, now: Clock.now).day }.map { "\($0.date.hhmm) \($0.cue.rawValue)" }
+        let pending = await center.pendingNotificationRequests()
+        r["pending"] = pending.count
+        r["pendingSample"] = pending.sorted { $0.identifier < $1.identifier }.prefix(4).map { "\($0.identifier) | \($0.content.title) | \($0.content.body) | \($0.content.categoryIdentifier) | sound=\($0.content.sound != nil)" }
+        r["categories"] = await center.notificationCategories().map { "\($0.identifier): \($0.actions.map(\.title))" }
+        r["inAppGroup"] = PitWall.store.isInAppGroup
+        r["health"] = AppServices.shared.health.isAvailable
+        let url = PitWall.store.url.deletingLastPathComponent().appendingPathComponent("selftest.json")
+        if let data = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]) { try? data.write(to: url) }
     }
     #endif
 }
