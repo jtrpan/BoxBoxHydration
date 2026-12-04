@@ -1,0 +1,105 @@
+import Foundation
+import BoxBoxKit
+import UserNotifications
+
+/// Pit-call notifications. The iPhone is the only scheduler (the watch gets them mirrored),
+/// so nobody gets buzzed twice for the same call.
+enum Notifications {
+    static let category = "PIT_CALL"
+    static let prefix = "pit-"
+    static let snoozeMinutes = 20
+
+    enum Action: String {
+        case soft = "LOG_SOFT"
+        case medium = "LOG_MEDIUM"
+        case snooze = "SNOOZE"
+    }
+
+    static func registerCategories(_ tyres: TyreSizes, units: Units) {
+        let soft = UNNotificationAction(identifier: Action.soft.rawValue, title: "+\(Format.volume(tyres.soft, units))",
+                                        options: [], icon: UNNotificationActionIcon(systemImageName: "drop.fill"))
+        let medium = UNNotificationAction(identifier: Action.medium.rawValue, title: "+\(Format.volume(tyres.medium, units))",
+                                          options: [], icon: UNNotificationActionIcon(systemImageName: "drop.fill"))
+        let snooze = UNNotificationAction(identifier: Action.snooze.rawValue, title: "Snooze \(snoozeMinutes) min",
+                                          options: [], icon: UNNotificationActionIcon(systemImageName: "zzz"))
+        let cat = UNNotificationCategory(identifier: category, actions: [soft, medium, snooze], intentIdentifiers: [], options: [])
+        UNUserNotificationCenter.current().setNotificationCategories([cat])
+    }
+
+    static func requestAuthorization() async -> Bool {
+        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+    }
+
+    #if os(iOS)
+    /// Make the pending set match `ledger.plannedCalls`. Identifiers are deterministic
+    /// ("pit-<day>-<n>"), so re-adding replaces in place and overlapping calls can't duplicate.
+    static func schedule(_ ledger: Ledger) {
+        let center = UNUserNotificationCenter.current()
+        let now = Date.now
+        let wanted = ledger.settings.remindersOn ? ledger.plannedCalls.filter { $0.date > now } : []
+        let wantedIDs = Set(wanted.map(\.id))
+        center.getPendingNotificationRequests { pending in
+            let stale = pending.map(\.identifier).filter { $0.hasPrefix(prefix) && !wantedIDs.contains($0) }
+            center.removePendingNotificationRequests(withIdentifiers: stale)
+            for call in wanted {
+                center.add(request(for: call, ledger: ledger, now: now))
+            }
+        }
+    }
+
+    static func request(for call: PlannedCall, ledger: Ledger, now: Date) -> UNNotificationRequest {
+        let s = ledger.settings
+        let target = ledger.days[call.day.description]?.targetMl ?? TargetEngine.compute(settings: s, workouts: []).totalMl
+        let (title, body) = RaceEngineer.message(for: call, pack: s.voice, units: s.units,
+                                                 extra: ["target": Format.volume(target, s.units)])
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.categoryIdentifier = category
+        content.threadIdentifier = "pitwall"
+        content.sound = UNNotificationSound(named: UNNotificationSoundName("radio.caf"))
+        content.interruptionLevel = s.timeSensitive ? .timeSensitive : .active
+        content.relevanceScore = call.cue == .safetyCar ? 0.9 : 0.6
+        content.userInfo = ["day": call.day.description, "cue": call.cue.rawValue]
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, call.date.timeIntervalSince(now)), repeats: false)
+        return UNNotificationRequest(identifier: call.id, content: content, trigger: trigger)
+    }
+
+    /// One-off "wet race" call shortly after a workout.
+    static func scheduleWetRace(addedMl: Int, ledger: Ledger, after delay: TimeInterval = 10 * 60) {
+        let s = ledger.settings
+        let snap = Race.snapshot(ledger, now: .now)
+        let call = PlannedCall(id: "wet-\(snap.day)-\(addedMl)", date: .now.addingTimeInterval(delay), cue: .wetRace,
+                               deltaMl: snap.deltaMl, tyre: .medium, ml: s.tyres.medium, sector: snap.currentSector ?? 0,
+                               day: snap.day, index: Int(Date.now.timeIntervalSince1970) % 1000)
+        let req = request(for: call, ledger: ledger, now: .now)
+        let content = req.content.mutableCopy() as! UNMutableNotificationContent
+        content.body = RaceEngineer.line(.wetRace, pack: s.voice, seed: call.index, vars: [
+            "added": Format.volume(addedMl, s.units), "tyre": call.tyre.name,
+            "target": Format.volume(snap.targetMl, s.units),
+        ])
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: call.id, content: content, trigger: req.trigger))
+    }
+
+    #endif
+
+    /// Handle a tapped action (iPhone or watch). Returns true if it logged something.
+    @discardableResult
+    static func handle(action: String, requestID: String, deliveredAt: Date, source: Source) -> Bool {
+        let ledger = PitWall.store.read()
+        let tyres = ledger.settings.tyres
+        switch Action(rawValue: action) {
+        case .soft, .medium:
+            let tyre: Tyre = action == Action.soft.rawValue ? .soft : .medium
+            // Deterministic id: if both the phone and the watch see this tap, it lands once.
+            PitWall.log(ml: tyres[tyre], tyre: tyre, source: source, at: .now,
+                        id: PitWall.deterministicID("\(requestID)|\(action)"))
+            return true
+        case .snooze:
+            PitWall.mutate { $0.snoozeUntil = .now.addingTimeInterval(TimeInterval(snoozeMinutes * 60)) }
+            return false
+        case nil:
+            return false
+        }
+    }
+}
