@@ -31,6 +31,10 @@ enum Demo {
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-demo") { DemoData.seed() }
         if args.contains("-onboarding") { PitWall.store.update { $0.settings.onboarded = false } }
+        if let i = args.firstIndex(of: "-livery"), i + 1 < args.count {
+            let id = args[i + 1]
+            PitWall.store.update { $0.settings.livery = id; $0.settings.modified = Clock.now }
+        }
     }
     #endif
 }

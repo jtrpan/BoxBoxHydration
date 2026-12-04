@@ -3,8 +3,8 @@ import BoxBoxKit
 
 // MARK: - Liveries
 
-/// A selectable team colour scheme. All original; contrast of `primary` on `background` ≥ 7:1
-/// and `onPrimary` on `primary` ≥ 4.5:1 for every livery (checked in tools/contrast.py).
+/// A selectable team colour scheme. All original. Every livery passes WCAG AA for primary text on
+/// its background/surface and on-primary text, and white is ≥ 7:1 on surfaces (tools/contrast.py).
 struct Livery: Identifiable, Equatable, Sendable {
     let id: String
     let name: String

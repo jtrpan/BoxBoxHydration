@@ -1,5 +1,6 @@
 import SwiftUI
 import Charts
+import UserNotifications
 import BoxBoxKit
 
 struct DashboardView: View {
@@ -8,6 +9,7 @@ struct DashboardView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showCustom = false
     @State private var showDerivation = false
+    @State private var notificationStatus: UNAuthorizationStatus = .authorized
     @ScaledMetric(relativeTo: .largeTitle) private var bigNumber: CGFloat = 76
 
     var body: some View {
@@ -18,6 +20,9 @@ struct DashboardView: View {
                 statusStrip(s)
                 gauge(s)
                 infoRow(s)
+                if notificationStatus != .authorized && notificationStatus != .provisional && model.settings.remindersOn {
+                    pitWallOffline
+                }
                 if let plan = s.catchUp { safetyCar(plan, s) }
                 tyreButtons
                 PaceTrace(snapshot: s, units: model.units)
@@ -31,6 +36,55 @@ struct DashboardView: View {
         .sheet(isPresented: $showDerivation) { DerivationSheet() }
         .sensoryFeedback(.impact(weight: .heavy, intensity: 0.9), trigger: model.ledger.liveDrinks.count)
         .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { _ in model.tick() }
+        .task { await refreshNotificationStatus() }
+        .onAppear { debrief() }
+    }
+
+    private func refreshNotificationStatus() async {
+        notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    /// Once a day: a word on yesterday's result. A DNF gets a shrug, never a guilt trip.
+    private func debrief() {
+        let today = model.snapshot.day.description
+        let key = "lastDebrief"
+        guard UserDefaults.standard.string(forKey: key) != today, let y = model.results.last,
+              y.day == model.snapshot.day.adding(days: -1) else { return }
+        UserDefaults.standard.set(today, forKey: key)
+        let line: String
+        if let p = y.position {
+            line = "Yesterday: P\(p), +\(y.points) pts\(y.chequered ? " and the chequered flag" : ""). New race, lights out \(model.snapshot.curve.start.hhmm)."
+        } else {
+            line = RaceEngineer.line(.dnf, pack: model.settings.voice, seed: y.day.day)
+        }
+        model.toast = RaceModel.Toast(drink: nil, message: line, pitStop: nil)
+    }
+
+    private var pitWallOffline: some View {
+        Panel(stripe: Palette.yellow) {
+            HStack(spacing: 12) {
+                Image(systemName: "bell.slash.fill").font(.title3).foregroundStyle(Palette.yellow)
+                VStack(alignment: .leading, spacing: 2) {
+                    TagLabel(text: "Pit wall offline", color: Palette.yellow)
+                    Text("Notifications are off, so the race engineer can't call you in.")
+                        .font(.race(.footnote, .semibold)).foregroundStyle(.white)
+                }
+                Spacer()
+                Button(notificationStatus == .denied ? "Settings" : "Enable") {
+                    if notificationStatus == .denied {
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+                    } else {
+                        Task {
+                            _ = await Notifications.requestAuthorization()
+                            await refreshNotificationStatus()
+                            PitWall.mutate { _ in } // schedule now that we're allowed
+                        }
+                    }
+                }
+                .buttonStyle(.glass)
+                .font(.race(.footnote, .heavy))
+            }
+        }
     }
 
     // MARK: Header
