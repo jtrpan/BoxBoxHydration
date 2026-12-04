@@ -234,9 +234,6 @@ struct CustomAmountSheet: View {
 
 // MARK: - Misc
 
-extension Date {
-    var hhmm: String { formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)) }
-}
 
 struct EmptyState: View {
     let symbol: String

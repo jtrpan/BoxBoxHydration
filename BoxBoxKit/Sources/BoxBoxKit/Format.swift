@@ -27,6 +27,11 @@ public enum Format {
         return t
     }
 
+    /// Big gauge numeral: always two decimals in litres ("2.00", "1.42"), whole fl oz in imperial.
+    public static func gauge(_ ml: Int, _ units: Units = .metric) -> String {
+        units == .imperial ? "\(Int((Double(ml) / mlPerFlOz).rounded()))" : String(format: "%.2f", Double(ml) / 1000)
+    }
+
     /// Litres with a unit, always in L ("0.45 L") — for derivation strings where mixing ml/L reads badly.
     public static func litresUnit(_ ml: Int, _ units: Units = .metric) -> String {
         units == .imperial ? volume(ml, units) : "\(litres(ml)) L"

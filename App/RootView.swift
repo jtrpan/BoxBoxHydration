@@ -11,7 +11,9 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if model.settings.onboarded {
+            if Demo.showGallery {
+                WidgetGallery()
+            } else if model.settings.onboarded {
                 TabView(selection: $tab) {
                     Tab("Race", systemImage: "gauge.with.needle.fill", value: AppTab.race) { DashboardView() }
                     Tab("Timing", systemImage: "list.number", value: AppTab.timing) { TimingView() }

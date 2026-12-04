@@ -144,7 +144,7 @@ struct OnboardingView: View {
                                 .foregroundStyle(LinearGradient(colors: [livery.primary.opacity(0.5), livery.primary.opacity(0.05)], startPoint: .top, endPoint: .bottom))
                         }
                     }
-                    .chartXAxis { AxisMarks(values: .stride(by: .hour, count: 3)) { _ in AxisValueLabel(format: .dateTime.hour()) } }
+                    .chartXAxis { AxisMarks(values: .stride(by: .hour, count: 3)) { v in AxisValueLabel { if let d = v.as(Date.self) { Text(d.hhmm) } } } }
                     .chartYAxis(.hidden)
                     .frame(height: 110)
                     .accessibilityHidden(true)

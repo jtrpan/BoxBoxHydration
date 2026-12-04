@@ -74,3 +74,50 @@ Format: decision, the alternatives, and why. Newest at the bottom of each sectio
 - **Why:** results are recomputed purely from drinks + that day's plan, so a late-syncing watch drink
   still updates yesterday's result correctly, and changing your weight today doesn't rewrite last
   month's standings.
+
+### D9. Notification scheduling: the iPhone is the only scheduler
+- The phone plans today + the next 2 days (≤ 16 calls/day, ≤ 48 pending, under iOS's 64 cap) and
+  replans on every change. Future days are planned as if nothing gets logged, so reminders keep
+  coming even if the app isn't opened. The first log of the day replans with real data.
+- The watch gets pit calls by iOS mirroring, not by scheduling its own. Two schedulers would buzz you
+  twice. Action buttons on the wrist are handled by whichever device receives them, and both derive
+  the lap's UUID from `(notification id, action)`, so a tap that both devices see still logs once.
+- Trade-off: away from the phone (pool locker), the watch shows no pit calls. Logging on the watch still works.
+
+### D10. Widget, Control Center and Siri logs run in the app process (`LiveActivityIntent`)
+- Log intents conform to `LiveActivityIntent`. The system runs those in the app's process even when
+  they're triggered from a widget button or Control Center, so the full pipeline (HealthKit write, watch push,
+  Live Activity update) happens immediately. If an OS ever runs them in the extension instead, the
+  pipeline still works there (file write, replan, widget reload), and HealthKit/watch catch up on the next app launch.
+
+### D11. Swift 5 language mode for app targets, Swift 6 for the package
+- The pure package is value types only and compiles cleanly under Swift 6 strict concurrency.
+- The app targets sit on WatchConnectivity, HealthKit and UserNotifications delegate callbacks that arrive
+  on arbitrary queues. Swift 6 mode adds runtime isolation assertions there, which can crash. Swift 5 mode
+  keeps those as warnings, and the code hops to the main actor explicitly where it matters.
+
+### D12. 24-hour timing-screen clock everywhere
+- Times use `HH:mm` regardless of the phone's 12/24 h setting, like a pit-wall timing screen (and Munich).
+
+### D13. Debug clock (`-clock HH:mm`) and demo data (`-demo`) for screenshots
+- Screenshots were taken at 05:00, before the race window opens. A DEBUG-only clock offset (0 in release builds)
+  routes app-level "now" through `Clock.now`, and seeded demo data gives ~75 days of history. Both are
+  compiled out of Release.
+
+### D14. Widget/complication screenshots come from an in-app gallery
+- `simctl` can't add widgets to a Home Screen or watch face. `-gallery` renders the actual widget views
+  (same structs the extension uses) at their real sizes.
+
+## Blocked / needs James
+
+### B1. F-Secure blocks file writes from freshly built simulator apps (worked around)
+- **Symptom:** the app launched to a blank screen. Every rename/unlink/open-for-write inside `$HOME` from an
+  unknown binary (including a trivial ad-hoc-signed host binary) stalls ~20 s and then fails with `EPERM`.
+  The same probe in `/private/tmp` takes 2 ms. `fscesproviderd` (F-Secure's Endpoint Security client) is
+  the only file-system agent running. Simulator data lives in `~/Library/Developer/CoreSimulator`, so the
+  app couldn't write its ledger or Metal shader cache.
+- **Workaround used overnight:** the screenshot simulators live in a custom device set outside `$HOME`
+  (`xcrun simctl --set /private/tmp/... `, see `tools/.sims` and `tools/shoot.sh`). I didn't touch your
+  antivirus settings.
+- **What you need to do:** for normal Simulator use from Xcode, add an F-Secure exclusion/trust for
+  `~/Library/Developer/CoreSimulator` (or for Xcode-built apps). On-device builds aren't affected.

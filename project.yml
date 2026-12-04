@@ -39,7 +39,7 @@ targets:
       - App
       - Shared/Core
       - Shared/UI
-      - Shared/Intents
+      - Shared/Phone
       - Shared/Model
       - Shared/Sync
       - path: Resources/radio.caf
@@ -90,7 +90,7 @@ targets:
       - Widgets
       - Shared/Core
       - Shared/UI
-      - Shared/Intents
+      - Shared/Phone
     dependencies:
       - package: BoxBoxKit
     settings:

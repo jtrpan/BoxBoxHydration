@@ -75,6 +75,19 @@ extension Color {
     }
 }
 
+// MARK: - Time
+
+extension Date {
+    /// 24-hour "14:40", like a timing screen, regardless of the 12/24 h locale setting.
+    var hhmm: String { Date.hhmmFormatter.string(from: self) }
+    private static let hhmmFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.dateFormat = "HH:mm"
+        return f
+    }()
+}
+
 // MARK: - Typography
 
 extension Font {

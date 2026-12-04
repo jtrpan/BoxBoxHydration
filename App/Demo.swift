@@ -23,6 +23,9 @@ enum Demo {
         #endif
     }
 
+    /// `-gallery large` shows the large widget + Live Activity page.
+    static var galleryLarge: Bool { ProcessInfo.processInfo.arguments.contains("large") }
+
     #if DEBUG
     static func applyLaunchArguments() {
         let args = ProcessInfo.processInfo.arguments
