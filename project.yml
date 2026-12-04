@@ -122,6 +122,7 @@ targets:
       - Shared/UI
       - Shared/Model
       - Shared/Sync
+      - Shared/Wrist
     dependencies:
       - package: BoxBoxKit
       - target: BoxBoxWatchWidgets
@@ -153,6 +154,7 @@ targets:
       - WatchWidgets
       - Shared/Core
       - Shared/UI
+      - Shared/Wrist
     dependencies:
       - package: BoxBoxKit
     settings:
