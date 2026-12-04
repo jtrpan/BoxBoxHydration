@@ -1,7 +1,7 @@
 import Foundation
 import BoxBoxKit
 
-/// DEBUG-only seeded history for screenshots and manual testing (`-demo` launch argument).
+/// DEBUG-only seeded history (~6 weeks) for screenshots and manual testing (`-demo` launch argument).
 enum DemoData {
     #if DEBUG
     /// Deterministic fake season(s): mostly tidy days, some sloppy ones, the odd evening chug and DNF,
@@ -16,7 +16,7 @@ enum DemoData {
         let clock = l.settings.clock
         let today = clock.dayKey(for: now, in: tz)
 
-        for back in stride(from: 75, through: 0, by: -1) {
+        for back in stride(from: 45, through: 0, by: -1) {
             let day = today.adding(days: -back)
             let swim = day.weekday == 2 || day.weekday == 5
             var workouts: [Workout] = []
@@ -62,6 +62,15 @@ enum DemoData {
                 intake += ml
             }
             t = t.addingTimeInterval(Double(10 + rng.next() % 25) * 60)
+        }
+        // Tidy days top up in the last stint and take the flag; sloppy ones finish just classified.
+        if style < 16, until == nil, intake < Int(curve.targetMl) {
+            let short = Int(curve.targetMl) - intake
+            let topUp = style < 12 ? short : max(0, short - Int(curve.targetMl * 0.06))
+            if topUp > 0 {
+                out.append(Drink(id: rng.uuid(), ml: topUp, date: curve.end.addingTimeInterval(-45 * 60), timeZone: tz,
+                                 tyre: l.settings.tyres.compound(for: topUp), source: .phone))
+            }
         }
         if style == 16 || style == 17, until == nil {
             let chug = max(0, Int(curve.targetMl) - intake)

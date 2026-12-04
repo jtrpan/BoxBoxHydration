@@ -110,9 +110,16 @@ struct SettingsView: View {
 
                 Section {
                     Toggle("Stint tracker (Live Activity)", isOn: bind(\.liveActivity))
-                    Toggle("Hot-day bump (manual)", isOn: bind(\.heatEnabled))
+                    Toggle("Hot-day bump", isOn: bind(\.heatEnabled))
+                    if s.heatEnabled {
+                        let key = model.snapshot.day.description
+                        let temp = model.ledger.heat[key] ?? 20
+                        Stepper(value: Binding(get: { temp }, set: { v in model.updateLedger { $0.heat[key] = v } }), in: 0...45, step: 1) {
+                            LabeledContent("Today's forecast high", value: "\(Int(temp)) °C")
+                        }
+                    }
                 } header: { Text("Extras") } footer: {
-                    Text("The stint tracker counts down to your next pit call on the Lock Screen and Dynamic Island. The hot-day bump adds up to +750 ml from the forecast high once a weather source is set up; see README.")
+                    Text("The stint tracker counts down to your next pit call on the Lock Screen and Dynamic Island. The hot-day bump adds +250 ml from 25 °C, +500 from 30 °C, +750 from 35 °C. Enter today's high yourself; nothing leaves your phone.")
                 }
 
                 Section("Data") {

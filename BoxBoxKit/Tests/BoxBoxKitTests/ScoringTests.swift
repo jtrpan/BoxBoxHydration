@@ -178,7 +178,7 @@ import Testing
 
     @Test func garageUnlocksByPoints() {
         #expect(Garage.items(.livery).filter { $0.unlocked(careerPoints: 0) }.count == 2)
-        #expect(Garage.next(careerPoints: 0)?.points == 25)
+        #expect(Garage.next(careerPoints: 0)?.points == 50)
         #expect(Garage.all.allSatisfy { $0.unlocked(careerPoints: 10_000) })
     }
 }
