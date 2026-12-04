@@ -2,7 +2,7 @@ import Foundation
 import WatchConnectivity
 import BoxBoxKit
 
-/// Phone ↔ watch sync over WatchConnectivity (same code on both sides). See DECISIONS.md D5.
+/// Phone ↔ watch sync over WatchConnectivity (same code on both sides). See README.md › Decisions D5.
 ///
 /// Every change is sent three ways, all carrying the same idempotent payload (last 3 days):
 ///  - `transferUserInfo`: queued and guaranteed, survives the other side being offline or asleep;

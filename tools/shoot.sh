@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Screenshot helper for the simulator pair in tools/.sims (a device set outside $HOME; see DECISIONS.md).
+# Screenshot helper for the simulator pair in tools/.sims (a device set outside $HOME; see README.md, Needs you).
 #   tools/shoot.sh phone <name> [launch args...]   e.g. tools/shoot.sh phone 02-timing -demo -clock 14:20 -tab timing
 #   tools/shoot.sh watch <name> [launch args...]
 cd "$(dirname "$0")/.."

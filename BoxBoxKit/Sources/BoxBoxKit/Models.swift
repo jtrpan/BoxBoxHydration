@@ -55,7 +55,7 @@ public enum Source: String, Codable, Sendable {
 }
 
 /// One logged drink. Value type with a last-writer-wins clock (`modified`) and a tombstone (`deleted`),
-/// so two devices can merge without ever double counting (see DECISIONS.md D4).
+/// so two devices can merge without ever double counting (see README.md › Decisions D4).
 public struct Drink: Codable, Hashable, Identifiable, Sendable {
     public var id: UUID
     public var ml: Int
@@ -207,7 +207,7 @@ public struct Settings: Codable, Hashable, Sendable {
 // MARK: - Per-day regulations
 
 /// The "race regulations" for one day, snapshotted while that day is live, so results can be
-/// recomputed later from drinks alone without today's settings rewriting history (DECISIONS.md D8).
+/// recomputed later from drinks alone without today's settings rewriting history (README.md › Decisions D8).
 public struct DayPlan: Codable, Hashable, Sendable {
     public var targetMl: Int
     public var windowStartMin: Int
