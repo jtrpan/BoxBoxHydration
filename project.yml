@@ -19,7 +19,7 @@ options:
 #                       Minimal: no entitlements at all          (last resort: widgets/watch can't share data)
 settings:
   base:
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: "3X4Y9XJ746"
     BUNDLE_ID_PREFIX: com.jamespan.boxbox
     APP_GROUP_ID: group.com.jamespan.boxbox
     SIGNING_FLAVOR: Free
