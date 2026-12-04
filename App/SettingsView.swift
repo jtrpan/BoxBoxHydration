@@ -68,7 +68,7 @@ struct SettingsView: View {
                     Toggle(isOn: bind(\.timeSensitive)) {
                         VStack(alignment: .leading) {
                             Text("Time Sensitive")
-                            Text("Lets pit calls break through Focus. Off by default.").font(.caption).foregroundStyle(.secondary)
+                            Text("Lets pit calls break through Focus. Off by default. Needs the Paid signing flavor (README).").font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     Picker("Engineer voice", selection: bind(\.voice)) {
@@ -83,12 +83,18 @@ struct SettingsView: View {
                     Text("Calls get more frequent when you're behind and go quiet when you're ahead. Logging anywhere (watch, widget, Siri, the notification itself) pushes the next call out.")
                 }
 
-                Section("Tyres") {
+                Section("Tyres & display") {
                     tyreStepper(.soft, \.tyres.soft)
                     tyreStepper(.medium, \.tyres.medium)
                     tyreStepper(.hard, \.tyres.hard)
                     Picker("Default (double tap, Siri)", selection: bind(\.defaultTyre)) {
                         ForEach(Tyre.slicks) { Text($0.name).tag($0) }
+                    }
+                    Picker("Livery", selection: bind(\.livery)) {
+                        ForEach(Livery.all) { l in
+                            let unlocked = Garage.all.first { $0.kind == .livery && $0.id == l.id }?.unlocked(careerPoints: model.careerPoints) ?? true
+                            Text(unlocked ? l.name : "\(l.name) 🔒").tag(l.id).selectionDisabled(!unlocked)
+                        }
                     }
                     Picker("Units", selection: bind(\.imperial)) {
                         Text("Metric (ml, L)").tag(false)
